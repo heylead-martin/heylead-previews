@@ -54,20 +54,19 @@ builds move to WordPress after the client approves.
   repo (`site-design/`, `clients/site-redesign/`).
 
 
-## Password gate (client-side)
+## Login: Cloudflare Access only
 
-GitHub Pages is **static** - there is no real server authentication.
+previews.heylead.com sits behind Cloudflare Access (app "HeyLead Previews",
+allowed emails are managed in Zero Trust). There is no app-level email/password
+login any more. `/radecenter` is a deliberate public bypass app.
 
-This repo uses a lightweight login at `/login.html` for casual privacy.
-Accounts are listed in `auth-config.js` (email + SHA-256 hash, no plain
-passwords). Martin sees every preview. `team@oculogica.com` is limited to
-`/oculogica/`, `/snap/` (including `/snap/lp/`), and `/snap-v2/` (including `/snap-v2/lp/`). It is **not** strong
-security: the repo is public, hashes are in `auth-config.js`, and anyone
-can open raw HTML if they try hard enough.
-
-Plain Oculogica preview password is stored as GitHub Actions secrets on
-`heylead-martin/heylead-previews` (`PREVIEWS_OCULOGICA_EMAIL`,
-`PREVIEWS_OCULOGICA_PASSWORD`), not in git.
+`auth.js` + `auth-config.js` only do per-person page scoping: the verified email
+comes from `/cdn-cgi/access/get-identity`, and `@oculogica.com` people see only
+`/oculogica/`, `/snap/` and `/snap-v2/`. This is cosmetic (static site, public
+repo); real access control is Access. To give someone a scoped view, add them
+in Access and add a rule in `auth-config.js`. `login.html` just redirects to `/`,
+`logout.html` goes to `/cdn-cgi/access/logout`. (The files stay because the
+Pages artifact check and the lp-sg snippet reference them.)
 
 SNAP / Oculogica Calendly PAT is `CALENDLY_PAT` on the `snap-calendly` Worker
 (https://snap-calendly.martin-656.workers.dev), plus GitHub secrets on this

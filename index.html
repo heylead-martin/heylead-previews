@@ -284,10 +284,11 @@
     </article>
   </section>
 
-  <p class="foot">previews.heylead.com. Static demos behind login. Not indexed.</p>
+  <p class="foot">previews.heylead.com. Static demos behind Cloudflare Access. Not indexed.</p>
 </div>
 <script>
 (function () {
+  function run() {
   var user = window.PREVIEWS_USER;
   if (!user || !user.allow || user.allow.indexOf("*") !== -1) return;
   var allow = user.allow;
@@ -328,7 +329,10 @@
   var sub = document.querySelector(".sub");
   if (sub) sub.textContent = "Oculogica and SNAP preview links. Not indexed.";
   var foot = document.querySelector(".foot");
-  if (foot) foot.textContent = "previews.heylead.com. SNAP and Oculogica drafts. Login required.";
+  if (foot) foot.textContent = "previews.heylead.com. SNAP and Oculogica drafts. Not indexed.";
+  }
+  if (window.PREVIEWS_USER) run();
+  else window.addEventListener("previews-user", run, { once: true });
 })();
 </script>
 </body>

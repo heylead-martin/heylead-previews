@@ -1,127 +1,89 @@
-/* Previews site gate - client-side only (GitHub Pages has no server auth).
- * Not a substitute for Cloudflare Access if you need real security.
+/* Previews page scoping. There is no login here: Cloudflare Access on
+ * previews.heylead.com is the only login. This script only limits which
+ * folders a signed-in person sees (for example Oculogica staff see their own
+ * folders). The email comes from Access (/cdn-cgi/access/get-identity).
+ * Real access control is Cloudflare Access; this is cosmetic scoping, as the
+ * old client-side gate was.
  */
 (function () {
-  // ApplyLab one-time token must never ride along in a login redirect query.
+  // ApplyLab one-time token must never ride along in a redirect query.
   try {
     var hash = String(location.hash || '');
     if (hash.indexOf('#al=') === 0) {
       var pending = '';
-      try {
-        pending = decodeURIComponent(hash.slice(4)).trim();
-      } catch (e2) {
-        pending = hash.slice(4).trim();
-      }
+      try { pending = decodeURIComponent(hash.slice(4)).trim(); } catch (e2) { pending = hash.slice(4).trim(); }
       if (pending) sessionStorage.setItem('applylab.pendingToken', pending);
       history.replaceState(null, '', location.pathname + location.search);
     }
   } catch (e) {}
 
   var cfg = window.PREVIEWS_AUTH;
-  if (!cfg || !cfg.users) return;
-
+  if (!cfg) return;
   var path = location.pathname || "";
-  if (/login\.html$/i.test(path) || path.endsWith("/login") || path.endsWith("/login/")) return;
-  if (/logout\.html$/i.test(path) || path.endsWith("/logout") || path.endsWith("/logout/")) return;
 
-  // Empty after Rosina approved /lp on 24 Oct 2026. Add "/snap" and "/snap-v2"
-  // here to open those previews again. Pages stay noindex.
-  var publicPaths = [];
-  for (var p = 0; p < publicPaths.length; p++) {
-    var openPrefix = publicPaths[p];
-    if (path === openPrefix || path.indexOf(openPrefix + "/") === 0) return;
-  }
-
-  function users() {
-    return cfg.users || [];
-  }
-
-  function findUserByHash(h) {
-    if (!h) return null;
-    for (var i = 0; i < users().length; i++) {
-      if (users()[i].passwordHash === h) return users()[i];
+  function ruleFor(email) {
+    var e = String(email || "").toLowerCase();
+    var rules = cfg.scoped || [];
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i], k;
+      for (k = 0; k < (r.emails || []).length; k++) if (r.emails[k].toLowerCase() === e) return r;
+      for (k = 0; k < (r.domains || []).length; k++) {
+        if (e.slice(-(r.domains[k].length + 1)) === "@" + r.domains[k].toLowerCase()) return r;
+      }
     }
     return null;
   }
 
-  function getSessionHash() {
-    try {
-      return sessionStorage.getItem(cfg.sessionKey) || localStorage.getItem(cfg.sessionKey) || "";
-    } catch (e) {
-      return "";
-    }
-  }
-
-  function clearSession() {
-    try {
-      sessionStorage.removeItem(cfg.sessionKey);
-      localStorage.removeItem(cfg.sessionKey);
-    } catch (e) {}
-  }
-
-  function pathAllowed(user, pathname) {
-    if (!user) return false;
-    var allow = user.allow || ["*"];
+  function pathAllowed(rule, pathname) {
+    if (!rule) return true;
     if (pathname === "/" || pathname === "") return true;
-    for (var i = 0; i < allow.length; i++) {
-      var prefix = allow[i];
-      if (prefix === "*") return true;
-      if (pathname === prefix || pathname.indexOf(prefix + "/") === 0) return true;
+    for (var i = 0; i < rule.allow.length; i++) {
+      var p = rule.allow[i];
+      if (pathname === p || pathname.indexOf(p + "/") === 0) return true;
     }
     return false;
   }
 
-  var user = findUserByHash(getSessionHash());
-  if (!user) {
-    var next = encodeURIComponent(location.pathname + location.search);
-    location.replace("/login.html?next=" + next);
-    return;
+  function apply(email) {
+    var rule = ruleFor(email);
+    if (!pathAllowed(rule, path)) { location.replace("/"); return false; }
+    if (rule) window.PREVIEWS_USER = { email: email, allow: rule.allow };
+    else window.PREVIEWS_USER = { email: email, allow: ["*"] };
+    try { window.dispatchEvent(new Event("previews-user")); } catch (e) {}
+    return true;
   }
 
-  if (!pathAllowed(user, path)) {
-    location.replace("/");
-    return;
+  function cached() {
+    try { return sessionStorage.getItem(cfg.sessionKey) || ""; } catch (e) { return ""; }
   }
 
-  window.PREVIEWS_USER = user;
-
-  function mountLogout() {
-    if (document.getElementById("previews-logout")) return;
-    var a = document.createElement("a");
-    a.id = "previews-logout";
-    a.href = "/logout.html";
-    a.textContent = "Log out";
-    a.setAttribute("aria-label", "Log out of HeyLead Previews");
-    a.style.cssText = [
-      "position:fixed",
-      "bottom:max(12px,env(safe-area-inset-bottom))",
-      "right:max(12px,env(safe-area-inset-right))",
-      "z-index:2147483000",
-      "font:600 11px/1 Inter,system-ui,-apple-system,sans-serif",
-      "letter-spacing:0.06em",
-      "text-transform:uppercase",
-      "text-decoration:none",
-      "color:rgba(255,255,255,0.92)",
-      "background:rgba(16,21,29,0.78)",
-      "border:1px solid rgba(255,255,255,0.14)",
-      "backdrop-filter:blur(8px)",
-      "-webkit-backdrop-filter:blur(8px)",
-      "padding:10px 14px",
-      "border-radius:999px",
-      "box-shadow:0 8px 24px rgba(0,0,0,0.22)",
-      "cursor:pointer"
-    ].join(";");
-    a.addEventListener("click", function (e) {
-      e.preventDefault();
-      clearSession();
-      location.replace("/login.html");
-    });
-    document.body.appendChild(a);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mountLogout);
+  var known = cached();
+  if (known) {
+    if (!apply(known)) return;
   } else {
-    mountLogout();
+    // Unknown identity yet: hide the page until Access says who this is.
+    var style = document.createElement("style");
+    style.id = "previews-scope-hide";
+    style.textContent = "html{visibility:hidden}";
+    document.documentElement.appendChild(style);
+    var done = false;
+    var reveal = function () {
+      if (done) return; done = true;
+      var s = document.getElementById("previews-scope-hide");
+      if (s && s.parentNode) s.parentNode.removeChild(s);
+    };
+    var failsafe = setTimeout(function () { /* identity not reachable: keep hidden only if scoped rule could apply */ reveal(); }, 4000);
+    fetch("/cdn-cgi/access/get-identity", { credentials: "same-origin", cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        clearTimeout(failsafe);
+        var email = j && j.email ? String(j.email) : "";
+        if (email) {
+          try { sessionStorage.setItem(cfg.sessionKey, email); } catch (e) {}
+          if (apply(email)) reveal();
+          // when apply() redirects, the page stays hidden
+        } else { reveal(); }
+      })
+      .catch(function () { clearTimeout(failsafe); reveal(); });
   }
 })();
