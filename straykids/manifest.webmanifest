@@ -1,7 +1,7 @@
 {
-  "name": "STAY Binder",
-  "short_name": "STAY Binder",
-  "start_url": "/staybinder/",
+  "name": "Stray Kids Binder",
+  "short_name": "SKZ Binder",
+  "start_url": "/straykids/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#F5EEFF",

@@ -1,4 +1,4 @@
-/* STAY Binder service worker: lets the app open from the Home Screen with no connection.
+/* Stray Kids Binder service worker: lets the app open from the Home Screen with no connection.
  * Network first so updates show up right away, cache as the fallback when offline. */
 var CACHE = 'staybinder-v1';
 var SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', '/auth-config.js', '/auth.js'];

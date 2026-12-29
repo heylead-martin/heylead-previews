@@ -1,4 +1,4 @@
-/* STAY Binder: photocard binder with mini-games.
+/* Stray Kids Binder: photocard binder with mini-games.
  * Everything lives on the device (IndexedDB for cards, localStorage for progress).
  * No photos ship with the app: cards are either uploaded by the owner or original bonus art drawn below.
  */
@@ -138,7 +138,7 @@
     for (var i = 0; i < 9; i++) cells += pocket(slice[i]);
     function chip(k, n, c) { return '<button class="chip' + (V.filter === k ? ' on' : '') + '" data-act="filter" data-k="' + esc(k) + '"' + (c ? ' style="--c:' + c + '"' : '') + '>' + n + '</button>'; }
     var all = owned();
-    return '<section class="hero"><h1>STAY Binder</h1><p>Your Stray Kids photocard collection</p><div class="stats">' +
+    return '<section class="hero"><h1>Stray Kids Binder</h1><p>Your photocard collection</p><div class="stats">' +
       '<div class="stat"><b>' + all.length + '</b><span>cards</span></div>' +
       '<div class="stat"><b>' + all.filter(function (c) { return c.fav; }).length + '</b><span>favorites</span></div>' +
       '<div class="stat"><b>' + levelsWon() + '/30</b><span>levels won</span></div></div></section>' +
@@ -379,9 +379,9 @@
   /* ---------- backup ---------- */
   function exportData() {
     var blob = new Blob([JSON.stringify({ app: 'staybinder', v: 1, state: S, cards: cards })], { type: 'application/json' });
-    var name = 'stay-binder-backup-' + new Date().toISOString().slice(0, 10) + '.json', file;
+    var name = 'stray-kids-binder-backup-' + new Date().toISOString().slice(0, 10) + '.json', file;
     try { file = new File([blob], name, { type: 'application/json' }); } catch (e) {}
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'STAY Binder backup' }).catch(function () {}); return; }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'Stray Kids Binder backup' }).catch(function () {}); return; }
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
     toast('Backup saved');
   }
@@ -393,7 +393,7 @@
         var ok = d.cards.filter(function (c) { return c && c.id && typeof c.img === 'string' && c.img.indexOf('data:image/') === 0; });
         if (d.state && d.state.lv) { ['match', 'catch', 'word'].forEach(function (k) { S.lv[k] = Math.max(S.lv[k], Math.min(10, +d.state.lv[k] || 0)); }); (d.state.bonus || []).forEach(function (b) { if (S.bonus.indexOf(b) < 0 && BONUS[b]) S.bonus.push(b); }); saveS(); }
         Promise.all(ok.map(putCard)).then(function () { toast(ok.length + ' cards loaded'); render(); });
-      } catch (e) { toast('That file is not a STAY Binder backup'); }
+      } catch (e) { toast('That file is not a Stray Kids Binder backup'); }
     };
     r.readAsText(file);
   }
