@@ -481,4 +481,5 @@
     if (!db) toast('Private mode: cards will not be saved');
   });
   render();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
